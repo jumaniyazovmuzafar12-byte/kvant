@@ -196,7 +196,8 @@ footer{margin-top:16px;text-align:center;font-size:12.5px;color:#93A2C4}
   display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:12px;border-radius:14px;
   font-size:15.5px;font-weight:800;color:var(--ink);background:linear-gradient(180deg,var(--gold-hi),var(--gold));
 }
-.map[hidden]{display:none}
+button.map{width:100%}
+.map[hidden],.sheet video[hidden]{display:none}
 
 /* Past bo'yli ekranlar uchun ixchamroq ko'rinish */
 @media (max-height:740px){
@@ -290,6 +291,7 @@ footer{margin-top:16px;text-align:center;font-size:12.5px;color:#93A2C4}
     </button>
   </div>
   <video id="video" controls playsinline preload="none"></video>
+  <button class="map" id="sound" type="button" hidden>Ovozni yoqish</button>
   <a class="map" id="map" hidden>Xaritada ochish</a>
 </dialog>
 
@@ -341,8 +343,16 @@ footer{margin-top:16px;text-align:center;font-size:12.5px;color:#93A2C4}
       if (!video.src) video.src = LINKS.video;
       sheet.showModal();
       const p = video.play();
-      if (p) p.catch(() => {});
+      // QR koddan kirilganda brauzer ovozli videoni to'xtatadi: ovozsiz boshlab, tugma ko'rsatamiz
+      if (p) p.catch(() => {
+        video.muted = true; $("sound").hidden = false;
+        video.play().catch(() => {});
+      });
     };
+    $("sound").addEventListener("click", () => {
+      video.muted = false; video.currentTime = 0; video.play(); $("sound").hidden = true;
+    });
+    video.addEventListener("volumechange", () => { if (!video.muted) $("sound").hidden = true; });
     place.addEventListener("click", e => {
       e.preventDefault(); e.stopImmediatePropagation(); openPlace();
     }, true);
@@ -351,6 +361,12 @@ footer{margin-top:16px;text-align:center;font-size:12.5px;color:#93A2C4}
     addEventListener("hashchange", fromHash);
     fromHash();
     $("close").addEventListener("click", () => sheet.close());
+    // Video fayli topilmasa, bo'sh oyna o'rniga xabar chiqadi
+    video.addEventListener("error", () => {
+      if (!sheet.open) return;
+      if (place.target) { video.hidden = true; return; }
+      sheet.close(); notify("Video tez orada qo'shiladi");
+    });
     sheet.addEventListener("click", e => { if (e.target === sheet) sheet.close(); });
     sheet.addEventListener("close", () => video.pause());
   }
